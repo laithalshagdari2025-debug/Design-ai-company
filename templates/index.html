@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شركة التصميم الذكي</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #667eea;
+        }
+        header h1 { font-size: 28px; margin-bottom: 10px; }
+        header p { color: #666; }
+        .card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            color: #667eea;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 شركة التصميم الذكي</h1>
+            <p>صمم بوستك وشعارك بالذكاء الاصطناعي</p>
+        </header>
+
+        <div id="alertBox"></div>
+
+        <!-- تسجيل العميل -->
+        <section class="card" id="registerSection">
+            <h2>📝 تسجيل جديد</h2>
+            <input type="text" id="clientName" placeholder="الاسم الكامل">
+            <input type="tel" id="clientPhone" placeholder="رقم الهاتف">
+            <button onclick="registerClient()">تسجيل</button>
+        </section>
+
+        <!-- طلب التصميم -->
+        <section class="card" id="orderSection" style="display:none;">
+            <h2>🎯 طلب تصميم</h2>
+            <input type="hidden" id="clientId">
+            <select id="requestType">
+                <option value="post">بوست سوشيال ميديا</option>
+                <option value="logo">شعار</option>
+                <option value="banner">بانر</option>
+                <option value="card">بطاقة عمل</option>
+            </select>
+            <textarea id="description" placeholder="وصف التصميم المطلوب..." rows="4"></textarea>
+            <button onclick="createOrder()">إرسال الطلب</button>
+        </section>
+
+        <footer>
+            <p>© 2024 شركة التصميم الذكي</p>
+        </footer>
+    </div>
+
+    <script>
+        let currentClientId = null;
+
+        function showAlert(type, message) {
+            const alertBox = document.getElementById('alertBox');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+            alertBox.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            setTimeout(() => alertBox.innerHTML = '', 5000);
+        }
+
+        async function registerClient() {
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+
+            if (!name || !phone) {
+                showAlert('error', 'الرجاء إدخال الاسم ورقم الهاتف');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/register_client', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, phone })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentClientId = data.client_id;
+                    document.getElementById('clientId').value = data.client_id;
+                    document.getElementById('registerSection').style.display = 'none';
+                    document.getElementById('orderSection').style.display = 'block';
+                    showAlert('success', 'تم التسجيل بنجاح! رقمك: ' + data.client_id);
+                } else {
+                    showAlert('error', data.error || 'فشل التسجيل');
+                }
+            } catch (error) {
+                showAlert('error', 'خطأ في الاتصال');
+            }
+        }
+
+        async function createOrder() {
+            const clientId = document.getElementById('clientId').value;
+            const requestType = document.getElementById('requestType').value;
+            const description = document.getElementById('description').value;
+
+            if (!description) {
+                showAlert('error', 'الرجاء وصف التصميم المطلوب');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/create_order', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ client_id: clientId, request_type: requestType, description })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert('success', 'تم إرسال طلبك بنجاح! سنتواصل معك قريباً');
+                    document.getElementById('description').value = '';
+                } else {
+                    showAlert('error', data.error || 'فشل إرسال الطلب');
+                }
+            } catch (error) {
+                showAlert('error', 'خطأ في الاتصال');
+            }
+        }
+    </script>
+</body>
+</html>
